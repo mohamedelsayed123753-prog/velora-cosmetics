@@ -377,16 +377,16 @@ body {
 }
 
 .auth-form {
-  width: 55.2vh;
+  width: 58vh;
   max-width: 100%;
   margin-top: 4.6vh;
 }
 
 .form-field {
   display: grid;
-  grid-template-columns: 13vh minmax(0, 1fr);
+  grid-template-columns: 14.8vh minmax(0, 1fr);
   align-items: center;
-  column-gap: 1.5vh;
+  column-gap: 1vh;
   margin-bottom: 1.45vh;
 }
 
@@ -538,10 +538,10 @@ body {
 }
 
 .brand-promises {
+  display: none;
   position: absolute;
   top: 83.5vh;
   left: 11.4vh;
-  display: flex;
   align-items: center;
   gap: 3.2vh;
   margin: 0;
@@ -586,7 +586,7 @@ body {
     min-height: 100svh;
     flex-direction: column;
     align-items: stretch;
-    padding: 92px 0 36px;
+    padding: 104px 0 36px;
     overflow: visible;
     background-attachment: fixed;
     background-position: right top;
@@ -596,7 +596,13 @@ body {
   .auth-header {
     position: absolute;
     inset: 0 0 auto;
-    height: 76px;
+    height: 96px;
+    background: rgba(255, 240, 244, 0.94);
+    backdrop-filter: blur(14px);
+  }
+
+  .auth-screen[data-theme='dark'] .auth-header {
+    background: rgba(8, 10, 44, 0.94);
   }
 
   .brand-mark {
@@ -747,6 +753,7 @@ body {
   }
 
   .brand-promises {
+    display: flex;
     position: relative;
     top: auto;
     left: auto;
