@@ -118,12 +118,14 @@ export async function getProductById(id: string | number): Promise<Product | nul
     })
     if (!res.ok) {
       const found = FALLBACK_PRODUCTS.find((p) => p.id === Number(id))
-      return found || FALLBACK_PRODUCTS[0]
+      return found || null
     }
     const product: Product = await res.json()
     return product
   } catch (error) {
     const found = FALLBACK_PRODUCTS.find((p) => p.id === Number(id))
-    return found || FALLBACK_PRODUCTS[0]
+    if (found) return found
+    console.warn('Product API error:', error)
+    return null
   }
 }

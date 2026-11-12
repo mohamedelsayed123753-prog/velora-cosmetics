@@ -1,75 +1,9 @@
 import Link from 'next/link'
-import { ArrowLeft, ShoppingBag, Star } from 'lucide-react'
+import { notFound } from 'next/navigation'
+import { ArrowLeft, Star } from 'lucide-react'
 import { ProductViewer3D } from '@/components/3d/product-viewer-3d'
-
-const STATIC_PRODUCTS: Record<string, any> = {
-  '1': {
-    id: 1,
-    title: 'Essence Mascara Lash Princess',
-    description: 'The Essence Mascara Lash Princess is a popular mascara known for its volumizing and lengthening effects.',
-    price: 9.99,
-    rating: 4.94,
-    stock: 15,
-    brand: 'Essence',
-    category: 'beauty',
-    thumbnail: 'https://cdn.dummyjson.com/products/images/beauty/Essence%20Mascara%20Lash%20Princess/thumbnail.png',
-  },
-  '2': {
-    id: 2,
-    title: 'Eyeshadow Palette with Mirror',
-    description: 'The Eyeshadow Palette with Mirror offers a versatile range of shades for stunning eye looks.',
-    price: 19.99,
-    rating: 3.28,
-    stock: 44,
-    brand: 'Glamour Beauty',
-    category: 'beauty',
-    thumbnail: 'https://cdn.dummyjson.com/products/images/beauty/Eyeshadow%20Palette%20with%20Mirror/thumbnail.png',
-  },
-  '3': {
-    id: 3,
-    title: 'Powder Canister',
-    description: 'The Powder Canister is a finely milled setting powder designed to set makeup and control shine.',
-    price: 14.99,
-    rating: 3.82,
-    stock: 59,
-    brand: 'Velvet Touch',
-    category: 'beauty',
-    thumbnail: 'https://cdn.dummyjson.com/products/images/beauty/Powder%20Canister/thumbnail.png',
-  },
-  '4': {
-    id: 4,
-    title: 'Red Lipstick',
-    description: 'The Red Lipstick is a classic and bold lip color with a smooth and creamy application.',
-    price: 12.99,
-    rating: 2.51,
-    stock: 68,
-    brand: 'Chic Cosmetics',
-    category: 'beauty',
-    thumbnail: 'https://cdn.dummyjson.com/products/images/beauty/Red%20Lipstick/thumbnail.png',
-  },
-  '5': {
-    id: 5,
-    title: 'Calm Serenity Skin Balm',
-    description: 'Nourishing organic skin care balm for ultimate hydration and glowing texture.',
-    price: 24.99,
-    rating: 4.8,
-    stock: 30,
-    brand: 'Pixie Glow Organic',
-    category: 'skin-care',
-    thumbnail: 'https://cdn.dummyjson.com/products/images/beauty/Powder%20Canister/thumbnail.png',
-  },
-  '6': {
-    id: 6,
-    title: 'Hydrating Face Serum',
-    description: 'Advanced vitamin C and hyaluronic acid serum for radiant, youthful skin.',
-    price: 29.99,
-    rating: 4.9,
-    stock: 25,
-    brand: 'Glow Lab',
-    category: 'skin-care',
-    thumbnail: 'https://cdn.dummyjson.com/products/images/beauty/Eyeshadow%20Palette%20with%20Mirror/thumbnail.png',
-  }
-}
+import { AddToCartButton } from '@/components/products/add-to-cart-button'
+import { getProductById } from '@/lib/api'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -77,7 +11,8 @@ interface PageProps {
 
 export default async function ProductDetailsPage({ params }: PageProps) {
   const { id } = await params
-  const product = STATIC_PRODUCTS[id] || STATIC_PRODUCTS['1']
+  const product = await getProductById(id)
+  if (!product) notFound()
 
   return (
     <main className="min-h-screen bg-[#fff0f4] dark:bg-[#080a2c] text-[#5b1737] dark:text-[#ffd0e6] p-6 md:p-12 transition-colors duration-300">
@@ -101,7 +36,7 @@ export default async function ProductDetailsPage({ params }: PageProps) {
           
           {/* 3D Viewer Section */}
           <div className="lg:col-span-7">
-            <ProductViewer3D initialProduct={product} />
+            <ProductViewer3D product={product} />
           </div>
 
           {/* Product Info & Actions */}
@@ -132,12 +67,7 @@ export default async function ProductDetailsPage({ params }: PageProps) {
               )}
             </div>
 
-            <button 
-              onClick={() => alert(`Added ${product.title} to cart successfully! 🛒✨`)}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#bd3c70] to-[#b63369] text-white font-black text-lg shadow-xl hover:opacity-95 transition-transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <ShoppingBag className="w-5 h-5" /> Add to Cart — ${product.price}
-            </button>
+            <AddToCartButton title={product.title} price={product.price} />
           </div>
 
         </div>
