@@ -794,3 +794,18 @@ html.lenis, html.lenis body {
 .lenis.lenis-scrolling iframe {
   pointer-events: none;
 }
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* إخفاء شريط التمرير في قوائم الفلاتر الأفقية على الموبايل */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

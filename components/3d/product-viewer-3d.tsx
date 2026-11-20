@@ -1,544 +1,494 @@
-'use client'
+'use client';
 
-import { Suspense, useMemo, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { useState, useRef, useEffect } from 'react';
 import {
-  Center,
-  ContactShadows,
-  Environment,
-  Float,
-  RoundedBox,
-} from '@react-three/drei'
-import * as THREE from 'three'
-import { Product } from '@/types/product'
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  X,
+  Sparkles,
+  Play,
+  Pause,
+} from 'lucide-react';
 
-function MascaraModel() {
-  return (
-    <group>
-      <mesh position={[0, -0.2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.4, 0.4, 2.2, 64]} />
-        <meshPhysicalMaterial
-          color="#21141d"
-          roughness={0.2}
-          metalness={0.5}
-          clearcoat={1}
-          clearcoatRoughness={0.12}
-        />
-      </mesh>
-      <mesh position={[0, 1.35, 0]} castShadow>
-        <cylinderGeometry args={[0.42, 0.39, 1.1, 64]} />
-        <meshPhysicalMaterial
-          color="#3a2034"
-          roughness={0.16}
-          metalness={0.68}
-          clearcoat={1}
-        />
-      </mesh>
-      <mesh position={[0, 0.93, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <torusGeometry args={[0.405, 0.035, 12, 64]} />
-        <meshStandardMaterial color="#d5b16a" metalness={0.9} roughness={0.18} />
-      </mesh>
-      <mesh position={[0, -1.29, 0]} castShadow>
-        <cylinderGeometry args={[0.34, 0.38, 0.12, 64]} />
-        <meshStandardMaterial color="#d5b16a" metalness={0.75} roughness={0.24} />
-      </mesh>
-    </group>
-  )
+export interface ProductViewer3DProps {
+  category?: string;
+  title?: string;
+  thumbnail?: string;
+  images?: string[];
+  colors?: string[];
+  productType?: string;
 }
 
-function EyeshadowPaletteModel() {
-  const panColors = [
-    '#d8a994', '#7b4656', '#e7c7ae', '#9c6a68',
-    '#c28e73', '#694a5c', '#d2b582', '#a65368',
-  ]
+export function ProductViewer3D({
+  title = 'Luxury Cosmetic',
+  thumbnail = '',
+  images = [],
+  colors = [],
+}: ProductViewer3DProps) {
+  const gallery = Array.from(
+    new Set([...(images || []), thumbnail].filter(Boolean))
+  );
 
-  return (
-    <group>
-      <RoundedBox
-        args={[2.9, 0.28, 1.95]}
-        radius={0.16}
-        smoothness={8}
-        position={[0, -1.12, 0.25]}
-        castShadow
-        receiveShadow
-      >
-        <meshPhysicalMaterial
-          color="#321d2d"
-          roughness={0.22}
-          metalness={0.42}
-          clearcoat={0.9}
-        />
-      </RoundedBox>
-      <RoundedBox
-        args={[2.82, 2.05, 0.16]}
-        radius={0.16}
-        smoothness={8}
-        position={[0, 0.34, -0.68]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color="#392435"
-          roughness={0.2}
-          metalness={0.55}
-          clearcoat={1}
-        />
-      </RoundedBox>
-      <mesh position={[0, 0.34, -0.585]}>
-        <planeGeometry args={[2.48, 1.72]} />
-        <meshPhysicalMaterial
-          color="#d6d3db"
-          metalness={0.92}
-          roughness={0.1}
-          clearcoat={1}
-        />
-      </mesh>
-      {panColors.map((color, index) => {
-        const column = index % 4
-        const row = Math.floor(index / 4)
-        return (
-          <mesh
-            key={color}
-            position={[-0.98 + column * 0.65, -0.91, -0.12 + row * 0.7]}
-            castShadow
-          >
-            <cylinderGeometry args={[0.25, 0.25, 0.09, 40]} />
-            <meshPhysicalMaterial
-              color={color}
-              roughness={0.32}
-              metalness={index % 2 === 0 ? 0.14 : 0.38}
-              clearcoat={0.45}
-            />
-          </mesh>
-        )
-      })}
-      <mesh position={[0, -0.96, 0.25]} castShadow>
-        <boxGeometry args={[2.5, 0.035, 0.035]} />
-        <meshStandardMaterial color="#d5b16a" metalness={0.8} roughness={0.2} />
-      </mesh>
-    </group>
-  )
-}
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedColor, setSelectedColor] = useState<string>(colors[0] || '');
+  const [zoom, setZoom] = useState<number>(1);
+  const [autoShowcase, setAutoShowcase] = useState<boolean>(true);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
-function PowderCompactModel() {
-  return (
-    <group>
-      <mesh position={[0, -1.22, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[1.18, 1.18, 0.25, 72]} />
-        <meshPhysicalMaterial color="#30212c" roughness={0.22} metalness={0.58} clearcoat={1} />
-      </mesh>
-      <mesh position={[0, -1.065, 0]} castShadow>
-        <cylinderGeometry args={[1.08, 1.08, 0.08, 72]} />
-        <meshStandardMaterial color="#d7b879" metalness={0.78} roughness={0.22} />
-      </mesh>
-      <mesh position={[0, -1.06, 0]} castShadow>
-        <cylinderGeometry args={[1.02, 1.02, 0.14, 72]} />
-        <meshPhysicalMaterial color="#d4b69d" roughness={0.66} metalness={0.02} />
-      </mesh>
-      {Array.from({ length: 5 }, (_, index) => (
-        <mesh
-          key={index}
-          position={[0, -0.982 - index * 0.002, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <torusGeometry args={[0.2 + index * 0.16, 0.006, 6, 64]} />
-          <meshStandardMaterial color="#c6a889" roughness={0.84} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.47, -0.66]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[1.2, 1.2, 0.18, 72]} />
-        <meshPhysicalMaterial color="#d2ad64" roughness={0.2} metalness={0.85} clearcoat={1} />
-      </mesh>
-      <mesh position={[0, 0.47, -0.555]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[1.02, 1.02, 0.035, 72]} />
-        <meshPhysicalMaterial
-          color="#dedce7"
-          metalness={0.94}
-          roughness={0.08}
-          clearcoat={1}
-        />
-      </mesh>
-      <mesh position={[0, -0.27, -0.58]} castShadow>
-        <cylinderGeometry args={[0.11, 0.11, 0.24, 24]} />
-        <meshStandardMaterial color="#d2ad64" metalness={0.85} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, -0.88, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.1, 0.035, 12, 72]} />
-        <meshStandardMaterial color="#e2c47e" metalness={0.9} roughness={0.2} />
-      </mesh>
-    </group>
-  )
-}
+  const cardRef = useRef<HTMLDivElement>(null);
+  const glareRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const zoomRef = useRef<number>(zoom);
+  const autoRef = useRef<boolean>(autoShowcase);
 
-function createLipstickBulletGeometry() {
-  const geometry = new THREE.CylinderGeometry(0.17, 0.34, 1.35, 48, 1)
-  const positions = geometry.attributes.position
+  const touchRef = useRef({
+    startX: 0,
+    startY: 0,
+    isDragging: false,
+    moved: false,
+  });
 
-  for (let index = 0; index < positions.count; index += 1) {
-    const y = positions.getY(index)
-    if (y > 0.67) {
-      positions.setY(index, y - positions.getX(index) * 0.55)
+  const motionRef = useRef({
+    targetRotX: 0,
+    targetRotY: 0,
+    currentRotX: 0,
+    currentRotY: 0,
+    targetPanX: 0,
+    targetPanY: 0,
+    currentPanX: 0,
+    currentPanY: 0,
+    glareX: 50,
+    glareY: 50,
+    isInteracting: false,
+  });
+
+  useEffect(() => {
+    setActiveIndex(0);
+    setZoom(1);
+  }, [thumbnail]);
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+    if (zoom <= 1) {
+      motionRef.current.targetPanX = 0;
+      motionRef.current.targetPanY = 0;
     }
-  }
+  }, [zoom]);
 
-  geometry.computeVertexNormals()
-  return geometry
-}
+  useEffect(() => {
+    autoRef.current = autoShowcase;
+  }, [autoShowcase]);
 
-function LipstickModel() {
-  const bulletGeometry = useMemo(createLipstickBulletGeometry, [])
+  // تقليب تلقائي ناعم بين زوايا المنتج عند تفعيل Auto Showcase
+  useEffect(() => {
+    if (!autoShowcase || gallery.length <= 1 || zoom > 1 || isLightboxOpen) {
+      return;
+    }
+    const timer = setInterval(() => {
+      if (!motionRef.current.isInteracting) {
+        setActiveIndex((i) => (i + 1) % gallery.length);
+      }
+    }, 3400);
+    return () => clearInterval(timer);
+  }, [autoShowcase, gallery.length, zoom, isLightboxOpen]);
 
-  return (
-    <group>
-      <mesh position={[0, -0.36, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.48, 0.55, 1.72, 64]} />
-        <meshPhysicalMaterial
-          color="#24151e"
-          roughness={0.16}
-          metalness={0.55}
-          clearcoat={1}
-        />
-      </mesh>
-      <mesh position={[0, 0.57, 0]} castShadow>
-        <cylinderGeometry args={[0.47, 0.47, 0.22, 64]} />
-        <meshPhysicalMaterial color="#d5b16a" roughness={0.16} metalness={0.9} clearcoat={1} />
-      </mesh>
-      <mesh position={[0, 0.9, 0]} castShadow>
-        <cylinderGeometry args={[0.34, 0.34, 0.54, 48]} />
-        <meshStandardMaterial color="#d8c6a1" metalness={0.84} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 1.27, 0]} castShadow>
-        <primitive object={bulletGeometry} attach="geometry" />
-        <meshPhysicalMaterial
-          color="#a90d3b"
-          roughness={0.14}
-          metalness={0.04}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
-        />
-      </mesh>
-    </group>
-  )
-}
+  // دعم لوحة المفاتيح
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsLightboxOpen(false);
+      if (gallery.length > 1) {
+        if (e.key === 'ArrowRight') {
+          setActiveIndex((i) => (i + 1) % gallery.length);
+        } else if (e.key === 'ArrowLeft') {
+          setActiveIndex((i) => (i - 1 + gallery.length) % gallery.length);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [gallery.length]);
 
-function NailPolishModel() {
-  return (
-    <group>
-      <RoundedBox
-        args={[1.35, 1.7, 0.9]}
-        radius={0.24}
-        smoothness={10}
-        position={[0, -0.2, 0]}
-        castShadow
-        receiveShadow
-      >
-        <meshPhysicalMaterial
-          color="#f4dce6"
-          roughness={0.08}
-          metalness={0}
-          transmission={0.88}
-          thickness={0.7}
-          clearcoat={1}
-        />
-      </RoundedBox>
-      <RoundedBox
-        args={[1.1, 1.15, 0.67]}
-        radius={0.16}
-        smoothness={8}
-        position={[0, -0.43, 0]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color="#d51f63"
-          roughness={0.18}
-          metalness={0.08}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
-        />
-      </RoundedBox>
-      <mesh position={[0, 0.7, 0]} castShadow>
-        <cylinderGeometry args={[0.31, 0.34, 0.22, 48]} />
-        <meshStandardMaterial color="#c7a364" metalness={0.82} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 1.38, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.29, 0.3, 1.18, 48]} />
-        <meshPhysicalMaterial color="#171519" roughness={0.38} metalness={0.18} clearcoat={0.45} />
-      </mesh>
-      <mesh position={[0, 0.81, 0]} castShadow>
-        <cylinderGeometry args={[0.29, 0.29, 0.08, 48]} />
-        <meshStandardMaterial color="#d3b16d" metalness={0.9} roughness={0.18} />
-      </mesh>
-    </group>
-  )
-}
+  // محرك حركة 60fps للكمبيوتر والموبايل
+  useEffect(() => {
+    let rafId = 0;
+    const startTime = performance.now();
 
-function FragranceModel() {
-  return (
-    <group>
-      <RoundedBox
-        args={[1.9, 2.05, 0.92]}
-        radius={0.22}
-        smoothness={12}
-        position={[0, -0.12, 0]}
-        castShadow
-        receiveShadow
-      >
-        <meshPhysicalMaterial
-          color="#f4d7e4"
-          roughness={0.06}
-          metalness={0}
-          transmission={0.9}
-          thickness={0.8}
-          clearcoat={1}
-          clearcoatRoughness={0.04}
-        />
-      </RoundedBox>
-      <RoundedBox
-        args={[1.62, 1.12, 0.68]}
-        radius={0.14}
-        smoothness={8}
-        position={[0, -0.49, 0]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color="#bd4771"
-          roughness={0.14}
-          metalness={0.04}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
-        />
-      </RoundedBox>
-      <mesh position={[0, 1.02, 0]} castShadow>
-        <cylinderGeometry args={[0.34, 0.38, 0.34, 48]} />
-        <meshPhysicalMaterial color="#e5c27b" roughness={0.18} metalness={0.88} clearcoat={1} />
-      </mesh>
-      <mesh position={[0.2, 1.28, 0.03]} castShadow>
-        <cylinderGeometry args={[0.095, 0.095, 0.22, 24]} />
-        <meshStandardMaterial color="#d7d4da" metalness={0.82} roughness={0.16} />
-      </mesh>
-      <mesh position={[0.2, 1.4, 0.12]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.065, 0.065, 0.22, 24]} />
-        <meshStandardMaterial color="#c6c3ca" metalness={0.72} roughness={0.2} />
-      </mesh>
-      <mesh position={[0, 1.62, 0]} castShadow>
-        <cylinderGeometry args={[0.43, 0.38, 0.18, 8]} />
-        <meshStandardMaterial color="#d2ad64" metalness={0.9} roughness={0.16} />
-      </mesh>
-      <RoundedBox
-        args={[0.84, 0.82, 0.84]}
-        radius={0.12}
-        smoothness={6}
-        position={[0, 2.12, 0]}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color="#f0e2e8"
-          roughness={0.08}
-          metalness={0.18}
-          transmission={0.35}
-          thickness={0.6}
-          clearcoat={1}
-        />
-      </RoundedBox>
-      <mesh position={[0, 1.72, 0]} castShadow>
-        <cylinderGeometry args={[0.44, 0.44, 0.08, 8]} />
-        <meshStandardMaterial color="#caa45e" metalness={0.9} roughness={0.18} />
-      </mesh>
-    </group>
-  )
-}
+    const animate = (now: number) => {
+      const m = motionRef.current;
+      const z = zoomRef.current;
 
-function DefaultSerumJarModel({ product }: { product: Product }) {
-  const labelColors = ['#b94c75', '#9c6a83', '#bf9255', '#637d77', '#8667a0']
-  const brand = product.brand || product.category || product.title
-  const brandColorIndex = Array.from(brand).reduce(
-    (total, character) => total + character.charCodeAt(0),
-    0,
-  ) % labelColors.length
-  const labelColor = labelColors[brandColorIndex]
+      // حركة إمالة استوديو تلقائية ناعمة عند عدم لمس المنتج
+      if (!m.isInteracting && z === 1) {
+        if (autoRef.current) {
+          const t = (now - startTime) * 0.0014;
+          m.targetRotY = Math.sin(t) * 7.5;
+          m.targetRotX = Math.cos(t * 0.8) * 3.5;
+          m.glareX = 50 + Math.sin(t) * 28;
+          m.glareY = 45 + Math.cos(t * 0.8) * 18;
+        } else {
+          m.targetRotX = 0;
+          m.targetRotY = 0;
+        }
+      }
 
-  return (
-    <group>
-      <mesh position={[0, -0.32, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.78, 0.86, 1.55, 64]} />
-        <meshPhysicalMaterial
-          color="#f0dce3"
-          roughness={0.16}
-          metalness={0.04}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
-        />
-      </mesh>
-      <mesh position={[0, -0.31, 0]} castShadow>
-        <cylinderGeometry args={[0.795, 0.795, 0.38, 64]} />
-        <meshStandardMaterial color={labelColor} roughness={0.28} metalness={0.16} />
-      </mesh>
-      <mesh position={[0, 0.53, 0]} castShadow>
-        <cylinderGeometry args={[0.72, 0.72, 0.18, 64]} />
-        <meshStandardMaterial color="#d6b66f" metalness={0.88} roughness={0.18} />
-      </mesh>
-      <mesh position={[0, 0.94, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.78, 0.78, 0.68, 64]} />
-        <meshPhysicalMaterial
-          color="#272029"
-          roughness={0.2}
-          metalness={0.62}
-          clearcoat={1}
-          clearcoatRoughness={0.12}
-        />
-      </mesh>
-      <mesh position={[0, 1.3, 0]} castShadow>
-        <torusGeometry args={[0.75, 0.025, 12, 64]} />
-        <meshStandardMaterial color="#e4c47d" metalness={0.9} roughness={0.16} />
-      </mesh>
-    </group>
-  )
-}
+      m.currentRotX += (m.targetRotX - m.currentRotX) * 0.1;
+      m.currentRotY += (m.targetRotY - m.currentRotY) * 0.1;
+      m.currentPanX += (m.targetPanX - m.currentPanX) * 0.14;
+      m.currentPanY += (m.targetPanY - m.currentPanY) * 0.14;
 
-function ProductModel({ product }: { product: Product }) {
-  const title = product.title.toLowerCase()
-  const category = product.category.toLowerCase()
+      if (cardRef.current) {
+        cardRef.current.style.transform = `perspective(1200px) rotateX(${m.currentRotX.toFixed(
+          2
+        )}deg) rotateY(${m.currentRotY.toFixed(2)}deg)`;
+      }
 
-  if (title.includes('mascara') || title.includes('lash')) {
-    return (
-      <group scale={0.9}>
-        <MascaraModel />
-      </group>
-    )
-  }
-  if (title.includes('eyeshadow') || title.includes('palette')) {
-    return (
-      <group scale={1.12}>
-        <EyeshadowPaletteModel />
-      </group>
-    )
-  }
-  if (title.includes('powder') || title.includes('canister') || title.includes('compact')) {
-    return (
-      <group scale={0.95}>
-        <PowderCompactModel />
-      </group>
-    )
-  }
-  if (title.includes('lipstick') || title.includes('lip')) {
-    return (
-      <group scale={0.92}>
-        <LipstickModel />
-      </group>
-    )
-  }
-  if (
-    title.includes('nail') ||
-    title.includes('polish') ||
-    category.includes('nail') ||
-    category.includes('polish')
-  ) {
-    return (
-      <group scale={0.96}>
-        <NailPolishModel />
-      </group>
-    )
-  }
-  if (
-    category.includes('fragrance') ||
-    ['perfume', 'eau de', 'parfum', 'scent', 'ck', 'chanel', 'dior', 'gucci', 'dolce']
-      .some((keyword) => title.includes(keyword))
-  ) {
-    return (
-      <group scale={0.78}>
-        <FragranceModel />
-      </group>
-    )
-  }
-  return (
-    <group scale={1.08}>
-      <DefaultSerumJarModel product={product} />
-    </group>
-  )
-}
+      if (imageRef.current) {
+        imageRef.current.style.transform = `scale(${z}) translate3d(${m.currentPanX.toFixed(
+          1
+        )}px, ${m.currentPanY.toFixed(1)}px, 0)`;
+      }
 
-function ProductRig({
-  product,
-  pointerPosition,
-}: {
-  product: Product
-  pointerPosition: React.RefObject<{ x: number; y: number }>
-}) {
-  const groupRef = useRef<THREE.Group>(null)
+      if (glareRef.current) {
+        const showGlare = (m.isInteracting || autoRef.current) && z === 1;
+        glareRef.current.style.opacity = showGlare ? '0.85' : '0';
+        glareRef.current.style.background = `radial-gradient(circle at ${m.glareX}% ${m.glareY}%, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 60%)`;
+      }
 
-  useFrame((_, delta) => {
-    const group = groupRef.current
-    if (!group) return
+      rafId = requestAnimationFrame(animate);
+    };
 
-    const targetRotationY = pointerPosition.current.x * Math.PI
-    const targetRotationX = pointerPosition.current.y * 0.65
-    const easing = 1 - Math.exp(-delta * 6)
+    rafId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
 
-    group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotationY, easing)
-    group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotationX, easing)
-  })
+  const activeImage = gallery[activeIndex] || thumbnail;
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    touchRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      isDragging: true,
+      moved: false,
+    };
+    motionRef.current.isInteracting = true;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const normX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const normY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    const m = motionRef.current;
+
+    if (touchRef.current.isDragging) {
+      const dist = Math.hypot(
+        e.clientX - touchRef.current.startX,
+        e.clientY - touchRef.current.startY
+      );
+      if (dist > 10) touchRef.current.moved = true;
+    }
+
+    // على الموبايل نتفاعل أثناء السحب فقط، وعلى الديسكتوب بالـ Hover العادي
+    if (e.pointerType === 'touch' && !touchRef.current.isDragging) return;
+
+    m.isInteracting = true;
+    m.glareX = ((e.clientX - rect.left) / rect.width) * 100;
+    m.glareY = ((e.clientY - rect.top) / rect.height) * 100;
+
+    if (zoomRef.current > 1) {
+      m.targetRotX = 0;
+      m.targetRotY = 0;
+      const panRange = (zoomRef.current - 1) * 115;
+      m.targetPanX = -normX * panRange;
+      m.targetPanY = -normY * panRange;
+    } else {
+      m.targetRotY = normX * 10;
+      m.targetRotX = -normY * 10;
+      m.targetPanX = 0;
+      m.targetPanY = 0;
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const dx = e.clientX - touchRef.current.startX;
+    const dy = e.clientY - touchRef.current.startY;
+    const wasSwipe =
+      zoomRef.current === 1 &&
+      gallery.length > 1 &&
+      Math.abs(dx) > 45 &&
+      Math.abs(dx) > Math.abs(dy);
+
+    if (wasSwipe) {
+      setActiveIndex((i) =>
+        dx < 0 ? (i + 1) % gallery.length : (i - 1 + gallery.length) % gallery.length
+      );
+    }
+
+    touchRef.current.isDragging = false;
+    if (e.pointerType === 'touch') {
+      motionRef.current.isInteracting = false;
+    }
+  };
+
+  const handlePointerLeave = () => {
+    touchRef.current.isDragging = false;
+    const m = motionRef.current;
+    m.isInteracting = false;
+    m.targetPanX = 0;
+    m.targetPanY = 0;
+  };
+
+  const handleToggleZoom = () => {
+    // منع تفعيل الزوم لو المستخدم كان بيعمل Swipe بين الصور
+    if (touchRef.current.moved) return;
+    setZoom((z) => (z > 1 ? 1 : 1.85));
+  };
+
+  const handlePrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setZoom(1);
+    setActiveIndex((i) => (i - 1 + gallery.length) % gallery.length);
+  };
+
+  const handleNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setZoom(1);
+    setActiveIndex((i) => (i + 1) % gallery.length);
+  };
 
   return (
-    <Float speed={1.2} rotationIntensity={0} floatIntensity={0.08}>
-      <group ref={groupRef}>
-        <Center>
-          <ProductModel product={product} />
-        </Center>
-      </group>
-    </Float>
-  )
-}
+    <div className="flex flex-col items-center justify-center w-full select-none">
+      {/* شريط التحكم المتجاوب بالكامل */}
+      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-3.5 bg-white/90 dark:bg-purple-950/70 text-[#5b1737] dark:text-pink-100 backdrop-blur-md px-3 sm:px-4 py-1.5 rounded-full border border-pink-200/80 dark:border-purple-800 shadow-sm text-xs font-bold">
+        <button
+          type="button"
+          onClick={() =>
+            setZoom((z) => Math.max(1, Number((z - 0.3).toFixed(2))))
+          }
+          disabled={zoom <= 1}
+          className="p-1.5 rounded-full hover:bg-pink-100 dark:hover:bg-purple-900 disabled:opacity-35 transition cursor-pointer"
+          title="Zoom Out"
+        >
+          <ZoomOut className="w-4 h-4" />
+        </button>
 
-export function ProductViewer3D({ product }: { product: Product }) {
-  const pointerPosition = useRef({ x: 0, y: 0 })
+        <span className="px-1 min-w-10 text-center">
+          {Math.round(zoom * 100)}%
+        </span>
 
-  return (
-    <div
-      className="relative h-[480px] w-full cursor-pointer overflow-hidden md:h-[580px]"
-      onPointerMove={(event) => {
-        const bounds = event.currentTarget.getBoundingClientRect()
-        pointerPosition.current.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1
-        pointerPosition.current.y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1
-      }}
-      onPointerLeave={() => {
-        pointerPosition.current.x = 0
-        pointerPosition.current.y = 0
-      }}
-    >
-      <Canvas
-        shadows
-        gl={{ alpha: true, antialias: true }}
-        onCreated={({ gl, scene }) => {
-          gl.setClearColor(0x000000, 0)
-          scene.background = null
-        }}
-        camera={{ position: [0, 0, 6.2], fov: 35 }}
-      >
-        <ambientLight intensity={0.55} />
-        <hemisphereLight args={['#fff2e8', '#493747', 1.1]} />
-        <directionalLight
-          castShadow
-          position={[4, 6, 5]}
-          intensity={2.2}
-          color="#fff1e6"
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-bias={-0.0001}
+        <button
+          type="button"
+          onClick={() =>
+            setZoom((z) => Math.min(2.2, Number((z + 0.3).toFixed(2))))
+          }
+          disabled={zoom >= 2.2}
+          className="p-1.5 rounded-full hover:bg-pink-100 dark:hover:bg-purple-900 disabled:opacity-35 transition cursor-pointer"
+          title="Zoom In"
+        >
+          <ZoomIn className="w-4 h-4" />
+        </button>
+
+        <div className="h-3.5 w-px bg-pink-200 dark:bg-purple-800 mx-0.5" />
+
+        <button
+          type="button"
+          onClick={() => setAutoShowcase((s) => !s)}
+          className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-100/90 dark:bg-purple-900/70 text-[#5b1737] dark:text-pink-100 hover:bg-pink-200 transition cursor-pointer"
+        >
+          {autoShowcase ? (
+            <>
+              <Pause className="w-3.5 h-3.5" />
+              <span>Auto</span>
+            </>
+          ) : (
+            <>
+              <Play className="w-3.5 h-3.5" />
+              <span>Auto</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsLightboxOpen(true)}
+          className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-100/90 dark:bg-purple-900/70 text-[#5b1737] dark:text-pink-100 hover:bg-pink-200 transition cursor-pointer"
+          title="Fullscreen Studio View"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+          <span className="hidden min-[400px]:inline">Full</span>
+        </button>
+      </div>
+
+      {/* مسرح العرض المتجاوب */}
+      <div className="relative w-full max-w-[460px] aspect-square flex items-center justify-center">
+        <div
+          className="absolute inset-6 rounded-full blur-3xl opacity-25 pointer-events-none transition-colors duration-500"
+          style={{ backgroundColor: selectedColor || '#f472b6' }}
         />
-        <pointLight position={[-4, 1, 3]} intensity={1.2} color="#ffc1dc" />
-        <pointLight position={[3, 2, -4]} intensity={1.8} color="#d8c5ff" />
 
-        <Suspense fallback={null}>
-          <Environment preset="studio" background={false} />
-          <ProductRig product={product} pointerPosition={pointerPosition} />
-          <ContactShadows
-            position={[0, -1.55, 0]}
-            opacity={0.22}
-            scale={4}
-            blur={2.5}
-            far={3}
+        <div
+          ref={cardRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={handlePointerLeave}
+          onClick={handleToggleZoom}
+          style={{ willChange: 'transform', transformStyle: 'preserve-3d' }}
+          className={`relative w-full h-full rounded-3xl sm:rounded-[2rem] bg-white dark:bg-[#12143a] border border-pink-100/90 dark:border-purple-800/60 shadow-[0_24px_60px_-15px_rgba(91,23,55,0.16)] overflow-hidden flex items-center justify-center ${
+            zoom > 1 ? 'cursor-zoom-out touch-none' : 'cursor-zoom-in touch-pan-y'
+          }`}
+        >
+          <img
+            ref={imageRef}
+            src={activeImage}
+            alt={title}
+            draggable={false}
+            style={{ willChange: 'transform' }}
+            className="w-full h-full object-contain p-4 sm:p-6 select-none transition-opacity duration-300"
           />
-        </Suspense>
-      </Canvas>
+
+          <div
+            ref={glareRef}
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+          />
+
+          {gallery.length > 1 && (
+            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-bold backdrop-blur-md pointer-events-none">
+              {activeIndex + 1} / {gallery.length}
+            </div>
+          )}
+
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Previous angle"
+                className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-purple-950/80 text-[#5b1737] dark:text-pink-100 border border-pink-100 dark:border-purple-800 shadow-md flex items-center justify-center hover:scale-110 active:scale-95 transition cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Next angle"
+                className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-purple-950/80 text-[#5b1737] dark:text-pink-100 border border-pink-100 dark:border-purple-800 shadow-md flex items-center justify-center hover:scale-110 active:scale-95 transition cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <p className="text-center text-[11px] sm:text-xs font-semibold text-pink-900/70 dark:text-pink-200/70 mt-3 flex items-center justify-center gap-1.5 px-2">
+        <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+        <span>
+          {zoom > 1
+            ? 'Drag to inspect details • Tap to reset zoom'
+            : 'Swipe or tap arrows for angles • Tap to zoom in'}
+        </span>
+      </p>
+
+      {/* مصغرات الزوايا */}
+      {gallery.length > 1 && (
+        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mt-3.5">
+          {gallery.map((imgUrl, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                setActiveIndex(idx);
+                setZoom(1);
+              }}
+              className={`w-13 h-13 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-white dark:bg-purple-950/70 p-1 border-2 overflow-hidden transition-all cursor-pointer ${
+                activeIndex === idx
+                  ? 'border-[#bd3c70] scale-105 shadow-md ring-2 ring-pink-300/50'
+                  : 'border-pink-100 dark:border-purple-800 opacity-70 hover:opacity-100'
+              }`}
+            >
+              <img
+                src={imgUrl}
+                alt={`${title} angle ${idx + 1}`}
+                className="w-full h-full object-cover rounded-lg sm:rounded-xl"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {colors.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4 bg-white/85 dark:bg-purple-950/60 backdrop-blur-sm px-4 py-2 rounded-full border border-pink-100 dark:border-purple-800 shadow-sm">
+          <span className="text-xs font-semibold text-gray-600 dark:text-pink-200 mr-1">
+            Shades:
+          </span>
+          {colors.map((hex, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setSelectedColor(hex)}
+              className={`w-5 h-5 rounded-full transition-transform cursor-pointer border border-black/15 ${
+                selectedColor === hex
+                  ? 'scale-125 ring-2 ring-pink-600 ring-offset-2'
+                  : 'hover:scale-110'
+              }`}
+              style={{ backgroundColor: hex }}
+              title={`Shade ${hex}`}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Lightbox */}
+      {isLightboxOpen && (
+        <div
+          onClick={() => setIsLightboxOpen(false)}
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-8"
+        >
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(false)}
+            aria-label="Close fullscreen view"
+            className="absolute top-4 right-4 sm:top-5 sm:right-5 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer"
+          >
+            <X className="w-5 h-5 sm:w-6 sm:h-6" />
+          </button>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-3xl w-full max-h-[85dvh] bg-white rounded-3xl p-3 sm:p-6 flex items-center justify-center shadow-2xl"
+          >
+            <img
+              src={activeImage}
+              alt={title}
+              className="max-h-[75dvh] w-auto object-contain rounded-2xl"
+            />
+
+            {gallery.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
-  )
+  );
 }
+
+export default ProductViewer3D;

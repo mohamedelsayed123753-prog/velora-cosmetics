@@ -1,6 +1,11 @@
-import { redirect } from 'next/navigation'
+'use client';
 
-export default function HomePage() {
-  redirect('/sign-up')
+import { CinemaIntro } from '@/components/home/cinema-intro';
+
+export default function EntryPage() {
+  return (
+    <main className="min-h-[calc(100dvh-4.5rem)] w-full bg-[#120614]">
+      <CinemaIntro videoSrc="/video/pixie-intro.mp4" />
+    </main>
+  );
 }
-
